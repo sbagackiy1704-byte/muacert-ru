@@ -1,0 +1,13 @@
+{
+  "name": "muacert-ru",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Русскоязычная панель для работы с API muacert.com",
+  "scripts": {
+    "start": "node --env-file=.env server.js"
+  },
+  "engines": {
+    "node": ">=20.6"
+  }
+}

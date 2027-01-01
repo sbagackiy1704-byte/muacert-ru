@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Muacert — панель устройств</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="Muacert, главная">
+          <span class="brand-mark">m</span>
+          <span>muacert<span class="brand-dot">.</span></span>
+        </a>
+        <div class="sidebar-label">РАБОЧАЯ ОБЛАСТЬ</div>
+        <nav class="navigation" aria-label="Основная навигация">
+          <button class="nav-link active" data-view="overview"><span class="nav-icon">⌂</span>Обзор</button>
+          <button class="nav-link" data-view="devices"><span class="nav-icon">▤</span>Устройства</button>
+          <button class="nav-link" data-view="purchase"><span class="nav-icon">＋</span>Добавить устройство</button>
+          <button class="nav-link" data-view="lookup"><span class="nav-icon">⌕</span>Проверить сертификат</button>
+        </nav>
+        <div class="sidebar-bottom">
+          <span class="status-pip"></span>
+          <span>Защищённое подключение</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark">m</span> muacert<span class="brand-dot">.</span></div>
+          <div class="topbar-right">
+            <span class="locale">RU <span aria-hidden="true">⌄</span></span>
+            <span class="avatar" aria-hidden="true">M</span>
+          </div>
+        </header>
+
+        <div class="content">
+          <section class="view active" id="view-overview">
+            <div class="page-heading">
+              <div>
+                <p class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p>
+                <h1>Обзор</h1>
+                <p class="subheading">Баланс и состояние ваших устройств.</p>
+              </div>
+              <button class="button button-primary" data-go="purchase"><span aria-hidden="true">＋</span> Добавить устройство</button>
+            </div>
+
+            <div class="balance-grid">
+              <article class="balance-card balance-vnd">
+                <div class="card-top"><span>Баланс вьетнамских донгов</span><span class="currency-badge">₫</span></div>
+                <div class="balance-number" id="balance-vnd">—</div>
+                <div class="balance-foot"><span class="balance-indicator"></span> Доступно на счёте</div>
+              </article>
+              <article class="balance-card balance-usd">
+                <div class="card-top"><span>Баланс в долларах США</span><span class="currency-badge">$</span></div>
+                <div class="balance-number" id="balance-usd">—</div>
+                <div class="balance-foot"><span class="balance-indicator"></span> Доступно на счёте</div>
+              </article>
+            </div>
+
+            <div class="section-heading">
+              <div><h2>Последние устройства</h2><p>Недавно добавленные устройства и их состояние.</p></div>
+              <button class="text-button" data-go="devices">Все устройства <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="panel table-panel">
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>УСТРОЙСТВО</th><th>UDID</th><th>ПАКЕТ</th><th>ДОБАВЛЕНО</th><th>СТАТУС</th></tr></thead>
+                  <tbody id="overview-devices"><tr><td colspan="5"><div class="empty-state">Загрузка устройств…</div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="notice-row" id="overview-notice" role="status"></div>
+          </section>
+
+          <section class="view" id="view-devices">
+            <div class="page-heading">
+              <div><p class="eyebrow">УПРАВЛЕНИЕ</p><h1>Устройства</h1><p class="subheading">Управляйте устройствами и загружайте профили.</p></div>
+              <button class="button button-primary" data-go="purchase"><span aria-hidden="true">＋</span> Добавить устройство</button>
+            </div>
+            <div class="panel table-panel">
+              <div class="panel-toolbar">
+                <div class="search-wrap"><span aria-hidden="true">⌕</span><input id="device-search" type="search" placeholder="Поиск по названию или UDID" aria-label="Поиск по устройствам"></div>
+                <button class="button button-secondary button-small" id="refresh-devices">↻ Обновить</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>УСТРОЙСТВО</th><th>UDID</th><th>ПАКЕТ</th><th>ДОБАВЛЕНО</th><th>СТАТУС</th><th></th></tr></thead>
+                  <tbody id="devices-list"><tr><td colspan="6"><div class="empty-state">Загрузка устройств…</div></td></tr></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="notice-row" id="devices-notice" role="status"></div>
+          </section>
+
+          <section class="view" id="view-purchase">
+            <div class="page-heading">
+              <div><p class="eyebrow">НОВАЯ ПОКУПКА</p><h1>Добавить устройство</h1><p class="subheading">Данные отправляются напрямую в Muacert API.</p></div>
+            </div>
+            <div class="form-layout">
+              <form class="panel form-panel" id="purchase-form">
+                <div class="form-section-title"><span class="step-number">01</span><div><h2>Информация об устройстве</h2><p>Укажите UDID, название и модель.</p></div></div>
+                <label class="field"><span>UDID <b>*</b></span><input name="udid" required maxlength="256" placeholder="Например, 00008030-001C…" autocomplete="off"></label>
+                <div class="field-row">
+                  <label class="field"><span>Название устройства <b>*</b></span><input name="name" required maxlength="200" placeholder="Мой iPhone"></label>
+                  <label class="field"><span>Модель</span><input name="model" maxlength="200" placeholder="iPhone 15 Pro"></label>
+                </div>
+                <label class="field"><span>Псевдоним <small>необязательно</small></span><input name="nickname" maxlength="200" placeholder="Например, рабочий телефон"></label>
+
+                <div class="form-section-title package-title"><span class="step-number">02</span><div><h2>Пакет и оплата</h2><p>Выберите пакет и валюту списания.</p></div></div>
+                <div class="field-row">
+                  <label class="field"><span>Пакет</span><select name="package">
+                    <option value="1">Пакет 1</option><option value="2">Пакет 2</option><option value="3">Пакет 3</option><option value="4">Пакет 4 — уведомления</option>
+                  </select></label>
+                  <label class="field"><span>Валюта</span><select name="currency"><option value="VND">VND — донги</option><option value="USD">USD — доллары</option></select></label>
+                </div>
+                <label class="field" id="device-type-field"><span>Тип устройства</span><select name="deviceType"><option value="iphone">iPhone</option><option value="ipad">iPad</option></select></label>
+                <div class="form-hint">Пакеты 3 и 4 могут обрабатываться асинхронно. Стоимость списывается с баланса API-аккаунта. Доступность пакета 4 зависит от настроек реселлера.</div>
+                <div class="form-actions"><span class="required-note"><b>*</b> обязательное поле</span><button class="button button-primary" type="submit" id="submit-purchase">Добавить устройство <span aria-hidden="true">→</span></button></div>
+                <div id="purchase-notice" class="form-notice" role="status" aria-live="polite"></div>
+              </form>
+              <aside class="side-note"><div class="side-note-icon">i</div><h3>Перед отправкой</h3><p>Убедитесь, что UDID указан без ошибок. Повторная активная покупка того же UDID для пакета может быть отклонена API.</p><div class="side-note-rule"></div><p class="side-note-muted">Данные API-ключа не передаются в браузер и не отображаются на странице.</p></aside>
+            </div>
+          </section>
+
+          <section class="view" id="view-lookup">
+            <div class="page-heading"><div><p class="eyebrow">ПОИСК ПО UDID</p><h1>Проверить сертификат</h1><p class="subheading">Найдите покупки и их публичные статусы по UDID.</p></div></div>
+            <form class="panel lookup-panel" id="lookup-form">
+              <label class="field"><span>UDID устройства</span><input name="udid" required maxlength="256" placeholder="Введите UDID" autocomplete="off"></label>
+              <button class="button button-primary" type="submit" id="lookup-submit">Проверить <span aria-hidden="true">→</span></button>
+            </form>
+            <div id="lookup-result" class="lookup-result" aria-live="polite"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
