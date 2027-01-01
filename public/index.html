@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
     <title>Muacert — панель устройств</title>
-    <link rel="stylesheet" href="/styles.css">
-    <script src="/app.js" defer></script>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./app.js" defer></script>
   </head>
   <body>
     <div class="shell">
       <aside class="sidebar">
-        <a class="brand" href="/" aria-label="Muacert, главная">
+        <a class="brand" href="./" aria-label="Muacert, главная">
           <span class="brand-mark">m</span>
           <span>muacert<span class="brand-dot">.</span></span>
         </a>
@@ -24,7 +24,7 @@
         </nav>
         <div class="sidebar-bottom">
           <span class="status-pip"></span>
-          <span>Защищённое подключение</span>
+          <span>Статический сайт GitHub Pages</span>
         </div>
       </aside>
 
@@ -33,6 +33,7 @@
           <div class="mobile-brand"><span class="brand-mark">m</span> muacert<span class="brand-dot">.</span></div>
           <div class="topbar-right">
             <span class="locale">RU <span aria-hidden="true">⌄</span></span>
+            <button class="button button-secondary button-small" id="api-connection" type="button">Подключить API</button>
             <span class="avatar" aria-hidden="true">M</span>
           </div>
         </header>
@@ -122,7 +123,7 @@
                 <div class="form-actions"><span class="required-note"><b>*</b> обязательное поле</span><button class="button button-primary" type="submit" id="submit-purchase">Добавить устройство <span aria-hidden="true">→</span></button></div>
                 <div id="purchase-notice" class="form-notice" role="status" aria-live="polite"></div>
               </form>
-              <aside class="side-note"><div class="side-note-icon">i</div><h3>Перед отправкой</h3><p>Убедитесь, что UDID указан без ошибок. Повторная активная покупка того же UDID для пакета может быть отклонена API.</p><div class="side-note-rule"></div><p class="side-note-muted">Данные API-ключа не передаются в браузер и не отображаются на странице.</p></aside>
+              <aside class="side-note"><div class="side-note-icon">i</div><h3>Перед отправкой</h3><p>Убедитесь, что UDID указан без ошибок. Повторная активная покупка того же UDID для пакета может быть отклонена API.</p><div class="side-note-rule"></div><p class="side-note-muted">GitHub Pages — статический сайт: ключ используется прямо в этой вкладке, не сохраняется и отправляется напрямую в Muacert API. Не подключайте аккаунт на чужом или общем устройстве.</p></aside>
             </div>
           </section>
 
@@ -137,6 +138,22 @@
         </div>
       </main>
     </div>
+    <dialog class="token-dialog" id="token-dialog" aria-labelledby="token-title">
+      <form method="dialog" class="token-form">
+        <div class="dialog-heading">
+          <div class="step-number">🔑</div>
+          <div><h2 id="token-title">Подключить Muacert API</h2><p>Ключ останется только в памяти этой вкладки.</p></div>
+          <button class="dialog-close" value="cancel" aria-label="Закрыть">×</button>
+        </div>
+        <label class="field"><span>Секретный API-ключ</span><input id="api-token-input" type="password" autocomplete="off" spellcheck="false" placeholder="Введите ключ Muacert" required></label>
+        <p class="token-warning">Ключ будет доступен JavaScript и инструментам разработчика браузера и отправится напрямую на muacert.com. Не вводите его на чужом устройстве. GitHub Pages не проксирует запросы; если API блокирует CORS, подключить его напрямую не получится.</p>
+        <div class="form-notice" id="token-notice" role="status" aria-live="polite"></div>
+        <div class="dialog-actions">
+          <button class="button button-secondary" value="cancel">Отмена</button>
+          <button class="button button-primary" id="connect-api-button" type="button">Проверить и подключить</button>
+        </div>
+      </form>
+    </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

@@ -5,7 +5,9 @@ const packageNames = {
   4: "Пакет 4"
 };
 
+const API_BASE = "https://muacert.com/openapi";
 const state = { devices: [], toastTimer: null };
+let apiToken = "";
 const currencyFormatters = {
   VND: new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }),
   USD: new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -17,11 +19,26 @@ function escapeHtml(value) {
   })[character]);
 }
 
+async function apiFetch(path, options = {}) {
+  if (!apiToken) throw new Error("Сначала подключите API-ключ.");
+  try {
+    return await fetch(`${API_BASE}${path}`, {
+      ...options,
+      mode: "cors",
+      credentials: "omit",
+      headers: {
+        authorization: `Bearer ${apiToken}`,
+        ...(options.body ? { "content-type": "application/json" } : {}),
+        ...options.headers
+      }
+    });
+  } catch {
+    throw new Error("Не удалось связаться с API. Проверьте сеть и ключ; если ошибка сохраняется, API может блокировать CORS для GitHub Pages.");
+  }
+}
+
 async function request(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: { ...(options.body ? { "content-type": "application/json" } : {}), ...options.headers }
-  });
+  const response = await apiFetch(path, options);
   const contentType = response.headers.get("content-type") || "";
   const payload = contentType.includes("application/json") ? await response.json() : null;
   if (!response.ok) {
@@ -99,7 +116,7 @@ function normalizeDevices(payload) {
 }
 
 async function loadBalance() {
-  const payload = await request("/api/balance");
+  const payload = await request("/v1/balance");
   const balance = payload?.data;
   if (!balance || typeof balance !== "object") throw new Error("API вернул неожиданный формат баланса.");
   document.querySelector("#balance-vnd").textContent = `${currencyFormatters.VND.format(Number(balance.VND || 0))} ₫`;
@@ -107,7 +124,7 @@ async function loadBalance() {
 }
 
 async function loadDevices() {
-  const payload = await request("/api/devices");
+  const payload = await request("/v1/devices");
   state.devices = normalizeDevices(payload);
   const visible = state.devices.filter((device) => !device.deleted);
   renderDeviceRows(document.querySelector("#overview-devices"), visible.slice(0, 5));
@@ -141,35 +158,39 @@ async function updateDeviceAction(button) {
       const device = state.devices.find((entry) => String(entry.id) === id);
       const name = device?.attributes?.nickname || device?.attributes?.name || id;
       if (!window.confirm(`Удалить устройство «${name}»? Его можно будет восстановить позже.`)) return;
-      await request(`/api/devices/${encodeURIComponent(id)}`, { method: "DELETE" });
+      await request(`/v1/devices/${encodeURIComponent(id)}`, { method: "DELETE" });
       showToast("Устройство удалено.");
     } else if (action === "restore") {
-      await request(`/api/devices/${encodeURIComponent(id)}/restore`, { method: "POST" });
+      await request(`/v1/devices/${encodeURIComponent(id)}/restore`, { method: "POST" });
       showToast("Устройство восстановлено.");
     } else if (action === "status") {
-      const payload = await request(`/api/devices/${encodeURIComponent(id)}/status`);
+      const payload = await request(`/v1/devices/${encodeURIComponent(id)}/status`);
       const status = statusInfo(payload?.data?.status);
       const device = state.devices.find((entry) => String(entry.id) === id);
       if (device) device.status = payload?.data?.status;
       filterDevices();
       showToast(`Статус устройства: ${status.label}`);
     } else if (action === "download") {
-      const response = await fetch(`/api/devices/${encodeURIComponent(id)}/provision`);
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null);
-        throw new Error(payload?.message || `Не удалось скачать профиль (${response.status}).`);
-      }
-      const blob = await response.blob();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = `muacert-${id}.zip`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      await downloadProvision(id);
     }
     await loadDevices();
   } catch (error) {
     showToast(error.message, "error");
   }
+}
+
+async function downloadProvision(id) {
+  const response = await apiFetch(`/v1/devices/${encodeURIComponent(id)}/provision`);
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null);
+    throw new Error(payload?.message || `Не удалось скачать профиль (${response.status}).`);
+  }
+  const blob = await response.blob();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `muacert-${id}.zip`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 function renderCertificates(payload) {
@@ -180,7 +201,7 @@ function renderCertificates(payload) {
   return certificates.map((certificate) => {
     const status = statusInfo(certificate.status);
     const downloadLink = certificate.downloadUrl && certificate.id
-      ? `<a class="download-link" href="/api/devices/${encodeURIComponent(certificate.id)}/provision">Скачать профиль →</a>`
+      ? `<button class="download-link certificate-download" type="button" data-id="${escapeHtml(certificate.id)}">Скачать профиль →</button>`
       : "";
     return `<article class="certificate-card">
       <h3>${escapeHtml(certificate.model || "Устройство")} · ${escapeHtml(packageNames[certificate.package] || `Пакет ${certificate.package ?? "—"}`)}</h3>
@@ -217,7 +238,7 @@ document.querySelector("#purchase-form").addEventListener("submit", async (event
   notice.className = "form-notice";
   notice.textContent = "Отправляем запрос…";
   try {
-    const payload = await request("/api/devices", { method: "POST", body: JSON.stringify(body) });
+    const payload = await request("/v1/devices", { method: "POST", body: JSON.stringify(body) });
     const added = payload?.data?.device;
     notice.className = "form-notice success";
     notice.textContent = added?.id
@@ -241,7 +262,7 @@ document.querySelector("#lookup-form").addEventListener("submit", async (event) 
   submit.disabled = true;
   result.innerHTML = '<div class="panel empty-state">Ищем сертификаты…</div>';
   try {
-    const payload = await request(`/api/certificate/${encodeURIComponent(udid)}`);
+    const payload = await request(`/v1/certificate/${encodeURIComponent(udid)}`);
     result.innerHTML = renderCertificates(payload);
   } catch (error) {
     result.innerHTML = `<div class="panel empty-state">${escapeHtml(error.message)}</div>`;
@@ -250,4 +271,79 @@ document.querySelector("#lookup-form").addEventListener("submit", async (event) 
   }
 });
 
-refreshDashboard();
+document.querySelector("#lookup-result").addEventListener("click", async (event) => {
+  const button = event.target.closest(".certificate-download");
+  if (!button) return;
+  try {
+    await downloadProvision(button.dataset.id);
+  } catch (error) {
+    showToast(error.message, "error");
+  }
+});
+
+function setConnectionButton(connected) {
+  const button = document.querySelector("#api-connection");
+  button.textContent = connected ? "Отключить API" : "Подключить API";
+  button.classList.toggle("button-primary", connected);
+  button.classList.toggle("button-secondary", !connected);
+}
+
+function clearDashboard() {
+  state.devices = [];
+  document.querySelector("#balance-vnd").textContent = "—";
+  document.querySelector("#balance-usd").textContent = "—";
+  document.querySelector("#overview-devices").innerHTML = '<tr><td colspan="5"><div class="empty-state">Подключите API, чтобы загрузить устройства.</div></td></tr>';
+  document.querySelector("#devices-list").innerHTML = '<tr><td colspan="6"><div class="empty-state">Подключите API, чтобы загрузить устройства.</div></td></tr>';
+  document.querySelector("#overview-notice").textContent = "";
+  document.querySelector("#devices-notice").textContent = "";
+}
+
+document.querySelector("#api-connection").addEventListener("click", () => {
+  if (apiToken) {
+    apiToken = "";
+    setConnectionButton(false);
+    clearDashboard();
+    showToast("API отключён. Ключ удалён из памяти вкладки.");
+    return;
+  }
+  document.querySelector("#token-notice").textContent = "";
+  document.querySelector("#api-token-input").value = "";
+  document.querySelector("#token-dialog").showModal();
+  document.querySelector("#api-token-input").focus();
+});
+
+document.querySelector("#token-dialog").addEventListener("close", () => {
+  document.querySelector("#api-token-input").value = "";
+});
+
+document.querySelector("#connect-api-button").addEventListener("click", async () => {
+  const input = document.querySelector("#api-token-input");
+  const notice = document.querySelector("#token-notice");
+  const button = document.querySelector("#connect-api-button");
+  const candidate = input.value.trim();
+  if (!candidate) {
+    notice.textContent = "Введите API-ключ.";
+    return;
+  }
+  button.disabled = true;
+  notice.textContent = "Проверяем подключение…";
+  apiToken = candidate;
+  try {
+    const payload = await request("/v1/balance");
+    if (!payload?.data || typeof payload.data !== "object") {
+      throw new Error("API вернул неожиданный формат баланса.");
+    }
+    input.value = "";
+    document.querySelector("#token-dialog").close();
+    setConnectionButton(true);
+    await refreshDashboard();
+    showToast("Muacert API подключён.");
+  } catch (error) {
+    apiToken = "";
+    notice.textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+clearDashboard();
